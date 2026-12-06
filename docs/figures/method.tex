@@ -1,0 +1,95 @@
+% WaveFill-Net pipeline (paper Figure 1), drawn at the paper's text width (12.1 cm) so it
+% prints unscaled: all text is 8 pt or larger. Sizes are given as HeliALS / Optech Titan.
+% Compile: pdflatex method.tex, then copy method.pdf to paper/fig_method.pdf
+\documentclass[tikz,border=1pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{amsmath}
+\usetikzlibrary{arrows.meta,calc}
+
+\definecolor{wlA}{RGB}{214,96,77}     % missing wavelength (1550 nm in the example)
+\definecolor{wlB}{RGB}{110,110,110}
+\definecolor{wlC}{RGB}{60,140,80}
+\definecolor{imp}{RGB}{33,102,172}
+\definecolor{impbg}{RGB}{232,240,250}
+\definecolor{ctx}{RGB}{200,120,30}
+\definecolor{frz}{RGB}{100,100,100}
+\definecolor{frzbg}{RGB}{240,240,240}
+
+\tikzset{
+  head/.style={font=\fontsize{8.4}{10}\selectfont\bfseries, align=center},
+  txt/.style={font=\footnotesize, align=center},
+  dim/.style={font=\footnotesize, text=black!88, align=center},
+  box/.style={draw=#1, fill=#1!10, rounded corners=2pt, font=\footnotesize, align=center,
+              inner sep=2pt},
+  chan/.style={draw=#1, fill=#1!12, rounded corners=1.5pt, minimum width=2.35cm,
+               minimum height=0.42cm, font=\footnotesize, inner sep=1pt},
+  flow/.style={-{Latex[length=2.2mm]}, line width=0.8pt, black!70},
+}
+% panel i: x from \px{i} to \px{i}+2.69, y from -1.05 to 3.55
+\def\W{2.69}\def\G{0.45}\def\top{3.85}\def\bot{-1.05}
+
+\begin{document}
+\begin{tikzpicture}
+\foreach \i/\col in {0/black!40, 1/imp, 2/black!40, 3/frz}
+  \draw[\col, rounded corners=3pt, line width=0.7pt]
+    ({\i*(\W+\G)},\bot) rectangle ({\i*(\W+\G)+\W},\top);
+\foreach \i in {0,1,2}
+  \draw[flow] ({\i*(\W+\G)+\W+0.03},1.25) -- ({(\i+1)*(\W+\G)-0.03},1.25);
+\def\ca{1.345}\def\cb{4.485}\def\cc{7.625}\def\cd{10.765}   % panel centres
+
+% ------------------------------------------------ 1. incomplete tree
+\node[head] at (\ca,3.5) {Incomplete tree};
+\begin{scope}[shift={(\ca,2.35)}]
+  \pgfmathsetseed{7}
+  \foreach \k in {1,...,150} {
+    \pgfmathsetmacro{\yy}{rnd*0.8}
+    \pgfmathsetmacro{\xx}{(2*rnd-1)*0.45*(1-\yy/0.9)}
+    \fill[wlC!80!black] (\xx,\yy-0.25) circle (0.55pt);
+  }
+  \draw[brown!60!black, line width=1pt] (0,-0.42) -- (0,-0.25);
+\end{scope}
+\node[dim] at (\ca,1.55) {$N{=}1024$ points};
+\node[chan=wlA, dashed] at (\ca,1.0) {1550\,nm: missing};
+\node[chan=wlB] at (\ca,0.5) {905\,nm: observed};
+\node[chan=wlC] at (\ca,0.0) {532\,nm: observed};
+\node[dim] at (\ca,-0.62) {xyz: $N{\times}3$\\visible: $N{\times}(W{-}1)C$};
+
+% ------------------------------------------------ 2. imputer
+\node[head, text=imp] at (\cb,3.42) {CM-FastKAN\\imputer};
+\node[txt] (in) at (\cb,2.75) {[xyz, visible, $\mathbf{e}_{w^\star}$]\\{\color{black!88}$N{\times}d_0$, $d_0{=}27\,/\,21$}};
+\node[box=imp, text width=2.4cm] (kan) at (\cb,1.36) {4 layers\\$d_0{\to}H{\to}H{\to}H$\\${\to}\,C$, {\color{black!88}$H{=}94\,/\,95$}};
+\node[box=ctx, text width=2.4cm] (cx) at (\cb,0.04) {tree context:\\mean, max over $N$};
+\draw[flow] (in) -- (kan);
+\draw[-{Latex[length=1.8mm]}, ctx, line width=0.8pt] (cx) -- (kan);
+\node[dim] at (\cb,-0.74) {output $N{\times}C$\\0.14\,M parameters};
+
+% ------------------------------------------------ 3. completed tree
+\node[head] at (\cc,3.5) {Completed tree};
+\node[dim] at (\cc,2.8) {$N{\times}D$, $D{=}16\,/\,7$};
+\node[chan=wlA] at (\cc,1.95) {1550\,nm: imputed};
+\node[chan=wlB] at (\cc,1.45) {905\,nm: observed};
+\node[chan=wlC] at (\cc,0.95) {532\,nm: observed};
+\node[dim] at (\cc,-0.15) {xyz, observed\\channels and return\\number unchanged};
+
+% ------------------------------------------------ 4. frozen classifier
+\node[head] at (\cd,3.5) {Frozen classifier};
+\node[box=frz, text width=2.35cm] (clf) at (\cd,2.55) {PTv2, DGCNN or\\PointNet, trained\\on complete trees};
+\node[txt] (feat) at (\cd,1.05) {pooled features\\$\mathbf{f}(\widetilde{P})$};
+\node[box=wlC, text width=2.35cm] (out) at (\cd,-0.15) {tree species};
+\draw[flow] (clf) -- (feat);
+\draw[flow] (feat) -- (out);
+
+% ------------------------------------------------ training loop (bottom)
+\node[box=frz, text width=2.3cm] (comp) at (10.85,-2.35) {complete tree $P$\\through the same\\classifier: $\mathbf{f}(P)$};
+\node[box=imp, text width=3.9cm] (loss) at (6.9,-2.35) {feature loss (training only)\\[1pt]
+      $\operatorname{MSE}\big(\mathbf{f}(\widetilde{P}),\mathbf{f}(P)\big)/\operatorname{Var}\mathbf{f}(P)$};
+\draw[flow] (comp.west |- {$(loss.east)+(0,-0.2)$}) -- ($(loss.east)+(0,-0.2)$);
+\draw[flow] (9.75,\bot) -- (9.75,-1.5) -| ($(loss.north)+(1.2,0)$);
+\node[txt, below] at (9.25,-1.5) {$\mathbf{f}(\widetilde{P})$};
+\draw[-{Latex[length=2.2mm]}, imp, line width=0.9pt, dashed]
+     (loss.west) -| (\cb,\bot);
+\node[txt, text=imp, align=right, anchor=east] at (\cb-0.12,-1.85) {gradients update\\only the imputer};
+\end{tikzpicture}
+\end{document}
