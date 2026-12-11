@@ -1,4 +1,5 @@
 # WaveFill-Net
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25107432.svg)](https://doi.org/10.5281/zenodo.25107432)
 
 **Imputing a missing laser wavelength so that a tree-species classifier trained on complete
 multispectral LiDAR can be reused unchanged.**
